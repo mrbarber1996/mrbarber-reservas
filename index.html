@@ -1,232 +1,923 @@
 
-const URL = 'https://jkcfcfkfrhbstdsogfcf.supabase.co';
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>MRBARBER 1996 | Reservas</title>
 
-const KEY = 'sb_publishable_62E1s1mOWelEuP4LMGjhjw_PTF7nrYX';
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#f5efe6;
+ color:#211e1a;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:25px;
+ text-align:center;
+ border-bottom:1px solid #cbbba6;
+}
+.hero{
+ padding:55px 20px;
+ text-align:center;
+ background:linear-gradient(135deg,#e9dece,#f7f1e7);
+}
+h1{
+ font-family:Georgia,serif;
+ font-size:40px;
+ font-weight:normal;
+}
+h2{
+ font-family:Georgia,serif;
+ font-weight:normal;
+ text-align:center;
+ font-size:28px;
+}
+p{line-height:1.6}
+.eyebrow{
+ color:#8b6848;
+ letter-spacing:3px;
+ font-size:11px;
+}
+.btn{
+ display:inline-block;
+ background:#211e1a;
+ color:white;
+ padding:16px 25px;
+ text-decoration:none;
+ border:0;
+ border-radius:12px;
+ letter-spacing:2px;
+ cursor:pointer;
+}
+section{
+ max-width:600px;
+ margin:auto;
+ padding:30px 20px;
+}
+.service,.persona{
+ background:#fffdf9;
+ border:1px solid #d8cbbb;
+ padding:20px;
+ margin-bottom:12px;
+ border-radius:10px;
+}
+.price{
+ float:right;
+ color:#8b6848;
+ font-weight:bold;
+}
+label{
+ display:block;
+ margin:20px 0 8px;
+ font-size:12px;
+ font-weight:bold;
+ letter-spacing:1px;
+}
+input,select{
+ width:100%;
+ padding:15px;
+ border:1px solid #c9b9a6;
+ background:#fffdf9;
+ font-size:16px;
+ color:#211e1a;
+ border-radius:8px;
+}
+#horas{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:10px;
+ margin-top:15px;
+}
+.hora{
+ padding:14px 5px;
+ border:1px solid #bca88e;
+ background:#fffdf9;
+ color:#59382f;
+ border-radius:16px;
+ font-size:14px;
+ cursor:pointer;
+}
+.hora.selected{
+ background:#8b6848;
+ color:white;
+ border-color:#8b6848;
+}
+#estado,#mensaje{
+ font-size:13px;
+ color:#8b6848;
+}
+button:disabled{
+ opacity:.55;
+ cursor:not-allowed;
+}
+footer{
+ background:#211e1a;
+ color:#eee5d7;
+ text-align:center;
+ padding:30px;
+ font-size:13px;
+}
+#confirmacion{
+ background:#fffdf9;
+ border:1px solid #cbbba6;
+ border-radius:14px;
+ padding:25px;
+ margin-top:25px;
+ text-align:center;
+}
+.check{
+ font-size:38px;
+ color:#8b6848;
+}
+.btn-secundario{
+ display:block;
+ width:100%;
+ padding:15px;
+ border:1px solid #8b6848;
+ background:transparent;
+ color:#59382f;
+ border-radius:10px;
+ margin-top:12px;
+ text-decoration:none;
+ font-size:14px;
+ cursor:pointer;
+}
+.nota{
+ font-size:12px;
+ color:#8b6848;
+}
+.total{
+ padding:20px;
+ border-top:1px solid #cbbba6;
+ margin-top:20px;
+ font-size:20px;
+ font-weight:bold;
+}
+#personas{margin-top:20px}
+fieldset{
+ border:0;
+ padding:0;
+ margin:0;
+ min-width:0;
+}
+[hidden]{display:none!important}
+</style>
+</head>
 
-async function consultar(ruta, opciones = {}) {
-  const respuesta = await fetch(
-    URL + '/rest/v1/' + ruta,
-    {
-      ...opciones,
-      headers: {
-        apikey: KEY,
-        'Content-Type': 'application/json',
-        ...opciones.headers
-      }
-    }
+<body>
+
+<header>
+<img src="./logo-mrbarber.png"
+ alt="MRBARBER 1996"
+ style="width:260px;max-width:90%;height:auto;display:block;margin:0 auto;">
+</header>
+
+<div class="hero">
+<div class="eyebrow">
+ESTILO · IDENTIDAD · EXPERIENCIA
+</div>
+<h1>Tu estilo habla<br>por ti.</h1>
+<p>Más que un corte, una experiencia.</p>
+<a class="btn" href="#reservar">
+RESERVAR MI HORA
+</a>
+</div>
+
+<section>
+<h2>Nuestros servicios</h2>
+<div id="catalogo"></div>
+</section>
+
+<section id="reservar">
+
+<h2>Reserva tu hora</h2>
+
+<form id="formReserva">
+
+<fieldset id="campos">
+
+<label for="cantidad">
+¿PARA CUÁNTAS PERSONAS?
+</label>
+
+<select id="cantidad">
+<option value="1">1 persona</option>
+<option value="2">2 personas</option>
+<option value="3">3 personas</option>
+</select>
+
+<div id="modalidadCaja" hidden>
+
+<label for="modalidad">
+MODALIDAD DE ATENCIÓN
+</label>
+
+<select id="modalidad">
+<option value="simultaneous">
+Todos a la misma hora
+</option>
+<option value="consecutive">
+Uno después del otro
+</option>
+</select>
+
+<p id="ayudaModalidad" class="nota"></p>
+
+</div>
+
+<div id="personas"></div>
+
+<label for="fecha">FECHA</label>
+<input type="date" id="fecha" required>
+
+<label>HORAS DISPONIBLES</label>
+
+<p id="estado" aria-live="polite">
+Cargando agenda...
+</p>
+
+<div id="horas"></div>
+
+<div id="resumenHorario"></div>
+
+<label for="telefono">WHATSAPP DE CONTACTO</label>
+
+<input type="tel" id="telefono"
+ placeholder="+56 9 1234 5678"
+ autocomplete="tel" required>
+
+<label for="correo">CORREO ELECTRÓNICO</label>
+
+<input type="email" id="correo"
+ placeholder="Tu correo"
+ autocomplete="email"
+ maxlength="254" required>
+
+<div class="total">
+Total
+<span id="total" class="price">$0</span>
+</div>
+
+</fieldset>
+
+<br>
+
+<button id="confirmar" class="btn"
+ type="submit" style="width:100%" disabled>
+CONFIRMAR RESERVA
+</button>
+
+<p id="mensaje" aria-live="polite"></p>
+
+<p class="nota">
+Puedes mantener una reserva activa
+por número de WhatsApp, para un máximo
+de tres personas.
+</p>
+
+<p class="nota">
+Cancelaciones hasta 3 horas antes.
+Agenda en fase de prueba.
+</p>
+
+</form>
+
+<div id="confirmacion" hidden>
+
+<div class="check">✓</div>
+
+<h2>¡Reserva confirmada!</h2>
+
+<p>Gracias por elegir MRBARBER.</p>
+
+<div id="detalleReserva"></div>
+
+<div id="enlaces"></div>
+
+<p class="nota">
+Guarda tus enlaces privados de cancelación.
+No los compartas con otras personas.
+</p>
+
+<p id="estadoCopia" class="nota"
+ aria-live="polite"></p>
+
+<input id="enlaceManual"
+ aria-label="Enlace privado de cancelación"
+ readonly hidden>
+
+<a class="btn-secundario" href="./index.html">
+VOLVER AL INICIO
+</a>
+
+</div>
+
+</section>
+
+<footer>
+<strong>MRBARBER 1996</strong>
+<p>Av. Primera Transversal 359<br>
+Padre Hurtado, Chile</p>
+<p>Lunes a viernes: 10:00 – 20:00<br>
+Sábado: 09:00 – 18:00</p>
+</footer>
+
+<script type="module">
+
+import {
+ cargarServicios,
+ cargarBarberos,
+ cargarHoras,
+ cargarHorasFamiliares,
+ crearReserva,
+ crearReservaFamiliar,
+ horaChile
+} from './agenda.js';
+
+const $ = id => document.getElementById(id);
+
+const cantidad = $('cantidad');
+const modalidad = $('modalidad');
+const fecha = $('fecha');
+const telefono = $('telefono');
+const correo = $('correo');
+const formulario = $('formReserva');
+const confirmar = $('confirmar');
+const estado = $('estado');
+const mensaje = $('mensaje');
+
+let servicios = [];
+let barberos = [];
+let horaElegida = null;
+let solicitud = 0;
+let guardando = false;
+let preparado = false;
+
+const dinero = valor =>
+ new Intl.NumberFormat('es-CL',{
+  style:'currency',
+  currency:'CLP'
+ }).format(valor);
+
+function fechaChile(d){
+ const p = Object.fromEntries(
+  new Intl.DateTimeFormat('en-CA',{
+   timeZone:'America/Santiago',
+   year:'numeric',
+   month:'2-digit',
+   day:'2-digit'
+  }).formatToParts(d)
+   .map(x=>[x.type,x.value])
+ );
+ return `${p.year}-${p.month}-${p.day}`;
+}
+
+fecha.min = fechaChile(new Date());
+fecha.value = fecha.min;
+
+const limite = new Date(fecha.min+'T12:00:00Z');
+limite.setUTCDate(limite.getUTCDate()+30);
+fecha.max = fechaChile(limite);
+
+function normalizarTelefono(valor){
+ let n = valor.replace(/\D/g,'');
+ if(/^9\d{8}$/.test(n)) n='56'+n;
+ return /^569\d{8}$/.test(n)?'+'+n:'';
+}
+
+function elemento(tag,texto,clase){
+ const e = document.createElement(tag);
+ if(texto!==undefined) e.textContent=texto;
+ if(clase) e.className=clase;
+ return e;
+}
+
+function opcion(valor,texto){
+ const o=elemento('option',texto);
+ o.value=valor;
+ return o;
+}
+
+function consecutiva(){
+ return Number(cantidad.value)>1 &&
+ modalidad.value==='consecutive';
+}
+
+function miembros(){
+ return [...document.querySelectorAll('.persona')]
+ .map(c=>({
+  customer_name:c.querySelector('.nombre').value.trim(),
+  service_id:c.querySelector('.servicio').value,
+  barber_id:c.querySelector('.barbero')?.value||null
+ }));
+}
+
+function actualizarTotal(){
+ const total=miembros().reduce((s,m)=>{
+  const servicio=servicios.find(x=>x.id===m.service_id);
+  return s+Number(servicio?.price||0);
+ },0);
+ $('total').textContent=dinero(total);
+}
+
+function validar(){
+ confirmar.disabled=
+  !preparado ||
+  guardando ||
+  !horaElegida ||
+  !normalizarTelefono(telefono.value) ||
+  !formulario.checkValidity() ||
+  miembros().some(m=>
+   !m.service_id ||
+   m.customer_name.length<2
   );
+}
 
-  const datos = await respuesta.json();
+function agregarCampo(caja,texto,campo,id){
+ const l=elemento('label',texto);
+ l.htmlFor=id;
+ campo.id=id;
+ caja.append(l,campo);
+}
 
-  if (!respuesta.ok) {
-    throw new Error(datos.message || 'Error de conexión');
+function dibujarPersonas(){
+
+ const anteriores=miembros();
+
+ $('personas').replaceChildren();
+
+ $('modalidadCaja').hidden=
+ Number(cantidad.value)===1;
+
+ $('ayudaModalidad').textContent=
+ consecutiva()
+ ? 'El mismo barbero atenderá a todos por turnos. Puede existir una espera de 15 minutos entre servicios.'
+ : 'Cada persona será atendida por un barbero diferente a la misma hora.';
+
+ for(let i=0;i<Number(cantidad.value);i++){
+
+  const caja=elemento('div',undefined,'persona');
+  caja.append(elemento('strong','PERSONA '+(i+1)));
+
+  const nombre=elemento('input');
+  nombre.className='nombre';
+  nombre.placeholder='Nombre y apellido';
+  nombre.required=true;
+  nombre.minLength=2;
+  nombre.maxLength=100;
+  nombre.value=anteriores[i]?.customer_name||'';
+
+  agregarCampo(caja,'NOMBRE',nombre,'nombre'+i);
+
+  const servicio=elemento('select');
+  servicio.className='servicio';
+  servicio.required=true;
+
+  servicio.append(opcion('','Selecciona un servicio'));
+
+  servicios.forEach(s=>{
+   servicio.append(opcion(
+    s.id,
+    s.name+' · '+dinero(s.price)+
+    ' · '+s.duration_minutes+' min'
+   ));
+  });
+
+  servicio.value=anteriores[i]?.service_id||'';
+
+  agregarCampo(caja,'SERVICIO',servicio,'servicio'+i);
+
+  if(!consecutiva()||i===0){
+
+   const barbero=elemento('select');
+   barbero.className='barbero';
+
+   barbero.append(opcion(
+    '',
+    'Cualquier barbero disponible'
+   ));
+
+   barberos.forEach(b=>{
+    barbero.append(opcion(b.id,b.name));
+   });
+
+   barbero.value=anteriores[i]?.barber_id||'';
+
+   agregarCampo(caja,'BARBERO',barbero,'barbero'+i);
+
+   barbero.addEventListener('change',actualizarHoras);
+
   }
 
-  return datos;
-}
+  nombre.addEventListener('input',validar);
 
-function rpc(funcion, parametros) {
-  return consultar('rpc/' + funcion, {
-    method: 'POST',
-    body: JSON.stringify(parametros)
-  });
-}
-
-export async function cargarServicios() {
-  return consultar(
-    'services?select=*&active=eq.true'
-  );
-}
-
-export async function cargarBarberos() {
-  return consultar(
-    'barbers?select=id,name&active=eq.true&order=name.asc'
-  );
-}
-
-export function horaChile(inicio) {
-  return new Date(inicio).toLocaleTimeString('es-CL', {
-    timeZone: 'America/Santiago',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  });
-}
-
-export async function cargarHoras(
-  fecha,
-  servicio,
-  barbero = null
-) {
-  const horas = await rpc('available_slots', {
-    p_date: fecha,
-    p_service_id: servicio,
-    p_barber_id: barbero
+  servicio.addEventListener('change',()=>{
+   actualizarTotal();
+   actualizarHoras();
   });
 
-  return horas.map(hora => ({
-    ...hora,
-    hora_local: horaChile(hora.slot_start)
+  $('personas').append(caja);
+ }
+
+ actualizarTotal();
+ actualizarHoras();
+}
+
+async function actualizarHoras(){
+
+ const actual=++solicitud;
+
+ horaElegida=null;
+ $('horas').replaceChildren();
+ $('resumenHorario').replaceChildren();
+ validar();
+
+ if(!preparado) return;
+
+ const personas=miembros();
+
+ if(!fecha.value||
+    !fecha.checkValidity()||
+    personas.some(m=>!m.service_id)){
+
+  estado.textContent=
+   'Selecciona los servicios y una fecha válida.';
+  return;
+ }
+
+ estado.textContent='Buscando horas disponibles...';
+
+ try{
+
+  let datos;
+
+  const seleccion=personas.map(m=>({
+   service_id:m.service_id,
+   barber_id:m.barber_id
   }));
-}
 
-export async function crearReserva(
-  servicio,
-  barbero,
-  inicio,
-  nombre,
-  telefono,
-  correo
-) {
-  return rpc('book_with_token', {
-    p_service_id: servicio,
-    p_barber_id: barbero,
-    p_start_at: inicio,
-    p_customer_name: nombre.trim(),
-    p_customer_phone: telefono.trim(),
-    p_customer_email: correo.trim()
-  });
-}
+  if(personas.length===1){
 
-export async function buscarAsignacion(
-  inicio,
-  personas
-) {
-  return rpc('find_group_assignment', {
-    p_start: inicio,
-    p_members: personas
-  });
-}
+   datos=await cargarHoras(
+    fecha.value,
+    personas[0].service_id,
+    personas[0].barber_id
+   );
 
-export async function buscarConsecutivas(
-  inicio,
-  barbero,
-  personas
-) {
-  return rpc('find_consecutive_assignment', {
-    p_start: inicio,
-    p_barber_id: barbero,
-    p_members: personas
-  });
-}
+   const unicas=new Map();
 
-export async function cargarHorasFamiliares(
-  fecha,
-  personas,
-  modalidad,
-  barbero = null
-) {
-  if (
-    !Array.isArray(personas) ||
-    personas.length < 1 ||
-    personas.length > 3
-  ) {
-    throw new Error('Selecciona entre 1 y 3 personas');
+   datos.forEach(h=>{
+    if(!unicas.has(h.slot_start)){
+     unicas.set(h.slot_start,h);
+    }
+   });
+
+   datos=[...unicas.values()];
+
+  }else{
+
+   datos=await cargarHorasFamiliares(
+    fecha.value,
+    seleccion,
+    modalidad.value,
+    consecutiva()?personas[0].barber_id:null
+   );
+
   }
 
-  if (
-    modalidad !== 'simultaneous' &&
-    modalidad !== 'consecutive'
-  ) {
-    throw new Error('Modalidad inválida');
+  if(actual!==solicitud) return;
+
+  estado.textContent=datos.length
+   ?'Selecciona tu horario.'
+   :'No hay horas disponibles para esta selección.';
+
+  datos.forEach(h=>{
+
+   const boton=elemento('button',h.hora_local,'hora');
+   boton.type='button';
+
+   boton.onclick=()=>{
+
+    if(guardando) return;
+
+    document.querySelectorAll('.hora')
+     .forEach(b=>b.classList.remove('selected'));
+
+    boton.classList.add('selected');
+    horaElegida=h;
+
+    const resumen=$('resumenHorario');
+    resumen.replaceChildren();
+
+    if(Array.isArray(h.asignacion)){
+
+     h.asignacion.forEach((a,i)=>{
+      resumen.append(elemento(
+       'p',
+       'Persona '+(i+1)+' · '+a.barber_name+
+       ' · '+horaChile(a.start_at)+
+       ' – '+horaChile(a.end_at),
+       'nota'
+      ));
+     });
+
+    }else{
+
+     resumen.append(elemento(
+      'p',
+      h.hora_local+' · '+h.barber_name,
+      'nota'
+     ));
+
+    }
+
+    mensaje.textContent='';
+    validar();
+   };
+
+   $('horas').append(boton);
+
+  });
+
+ }catch(e){
+
+  if(actual!==solicitud) return;
+
+  estado.textContent=
+   'No pudimos cargar los horarios: '+e.message;
+
+ }
+}
+
+function enlaceCancelacion(token,grupal=false){
+
+ if(typeof token!=='string'||
+ !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)){
+  throw new Error('No se recibió un enlace válido.');
+ }
+
+ const url=new URL('./cancelar.html',location.href);
+
+ url.hash=(grupal?'grupo=':'')+token;
+
+ return url.href;
+}
+
+function agregarEnlace(caja,texto,url){
+
+ const enlace=elemento('a',texto,'btn-secundario');
+ enlace.href=url;
+
+ const copiar=elemento(
+  'button',
+  'COPIAR ENLACE PRIVADO',
+  'btn-secundario'
+ );
+
+ copiar.type='button';
+
+ copiar.onclick=async()=>{
+
+  try{
+
+   await navigator.clipboard.writeText(url);
+
+   $('estadoCopia').textContent='Enlace copiado.';
+
+  }catch(e){
+
+   $('enlaceManual').hidden=false;
+   $('enlaceManual').value=url;
+   $('enlaceManual').focus();
+   $('enlaceManual').select();
+
+   $('estadoCopia').textContent=
+    'Mantén presionado el enlace para copiarlo.';
+
   }
+ };
 
-  const primero = personas[0];
+ caja.append(enlace,copiar);
+}
 
-  const horas = await cargarHoras(
-    fecha,
-    primero.service_id,
-    modalidad === 'consecutive'
-      ? barbero
-      : primero.barber_id || null
-  );
+formulario.addEventListener('submit',async e=>{
 
-  const inicios = [...new Set(
-    horas.map(h => h.slot_start)
-  )].sort();
+ e.preventDefault();
 
-  const disponibles = [];
+ validar();
 
-  const barberos = modalidad === 'consecutive'
-    ? barbero
-      ? [barbero]
-      : (await cargarBarberos()).map(b => b.id)
-    : [];
+ if(confirmar.disabled) return;
 
-  for (let i = 0; i < inicios.length; i += 4) {
-    const bloque = inicios.slice(i, i + 4);
+ const personas=miembros();
+ const elegida=horaElegida;
+ const numero=normalizarTelefono(telefono.value);
 
-    const resultados = await Promise.all(
-      bloque.map(async inicio => {
-        let asignacion = null;
+ guardando=true;
+ confirmar.disabled=true;
+ confirmar.textContent='GUARDANDO RESERVA...';
+ $('campos').disabled=true;
+ mensaje.textContent='';
 
-        if (modalidad === 'simultaneous') {
-          asignacion = await buscarAsignacion(
-            inicio,
-            personas
-          );
-        } else {
-          for (const id of barberos) {
-            asignacion = await buscarConsecutivas(
-              inicio,
-              id,
-              personas
-            );
+ let reservaCreada=false;
 
-            if (asignacion) break;
-          }
-        }
+ try{
 
-        if (
-          !Array.isArray(asignacion) ||
-          asignacion.length !== personas.length
-        ) {
-          return null;
-        }
+  const detalle=$('detalleReserva');
+  const enlaces=$('enlaces');
 
-        return {
-          slot_start: inicio,
-          hora_local: horaChile(inicio),
-          barber_id: asignacion[0].barber_id,
-          asignacion
-        };
-      })
+  detalle.replaceChildren();
+  enlaces.replaceChildren();
+
+  const dia=new Date(elegida.slot_start)
+   .toLocaleDateString('es-CL',{
+    timeZone:'America/Santiago',
+    day:'numeric',
+    month:'long',
+    year:'numeric'
+   });
+
+  detalle.append(elemento('p',dia));
+
+  if(personas.length===1){
+
+   const p=personas[0];
+
+   const token=await crearReserva(
+    p.service_id,
+    elegida.barber_id,
+    elegida.slot_start,
+    p.customer_name,
+    numero,
+    correo.value.trim()
+   );
+
+   reservaCreada=true;
+
+   const s=servicios.find(x=>x.id===p.service_id);
+
+   detalle.append(
+    elemento('strong',p.customer_name),
+    elemento('p',s.name+' · '+dinero(s.price)),
+    elemento('p',elegida.hora_local+' · '+elegida.barber_name)
+   );
+
+   agregarEnlace(
+    enlaces,
+    'CANCELAR MI RESERVA',
+    enlaceCancelacion(token)
+   );
+
+  }else{
+
+   const resultado=await crearReservaFamiliar(
+    elegida.slot_start,
+    numero,
+    correo.value.trim(),
+    personas,
+    modalidad.value,
+    consecutiva()?elegida.barber_id:null
+   );
+
+   reservaCreada=true;
+
+   if(!Array.isArray(resultado.appointments)){
+    throw new Error('Confirmación incompleta.');
+   }
+
+   resultado.appointments.forEach(a=>{
+
+    const caja=elemento('div',undefined,'persona');
+
+    caja.append(
+     elemento('strong',a.customer_name),
+     elemento('p',a.service_name+' · '+dinero(a.price)),
+     elemento('p',a.barber_name+' · '+
+      horaChile(a.start_at)+' – '+horaChile(a.end_at))
     );
 
-    disponibles.push(
-      ...resultados.filter(Boolean)
+    agregarEnlace(
+     caja,
+     'CANCELAR ESTA CITA',
+     enlaceCancelacion(a.cancellation_token)
     );
+
+    detalle.append(caja);
+
+   });
+
+   detalle.append(elemento(
+    'div',
+    'Total familiar: '+dinero(resultado.total),
+    'total'
+   ));
+
+   agregarEnlace(
+    enlaces,
+    'CANCELAR RESERVA FAMILIAR',
+    enlaceCancelacion(
+     resultado.group_cancellation_token,
+     true
+    )
+   );
+
   }
 
-  return disponibles;
+  formulario.hidden=true;
+  $('confirmacion').hidden=false;
+
+  $('confirmacion').scrollIntoView({
+   behavior:'smooth',
+   block:'start'
+  });
+
+ }catch(e){
+
+  if(reservaCreada){
+
+   mensaje.textContent=
+    'Tu reserva fue creada, pero no pudimos mostrar todos los datos. Contacta con MRBARBER antes de volver a reservar.';
+
+  }else if(/reserva activa/i.test(e.message)){
+
+   mensaje.textContent=
+    'Ya tienes una reserva activa. Debes cancelarla antes de agendar otra.';
+
+  }else{
+
+   mensaje.textContent=
+    'No pudimos confirmar la reserva: '+e.message+
+    '. Si tienes dudas, contacta con MRBARBER antes de repetirla.';
+
+  }
+
+ }finally{
+
+  guardando=false;
+  confirmar.textContent='CONFIRMAR RESERVA';
+
+  if(!reservaCreada&&!formulario.hidden){
+   $('campos').disabled=false;
+   await actualizarHoras();
+  }
+
+ }
+
+});
+
+cantidad.addEventListener('change',dibujarPersonas);
+modalidad.addEventListener('change',dibujarPersonas);
+fecha.addEventListener('change',actualizarHoras);
+telefono.addEventListener('input',validar);
+correo.addEventListener('input',validar);
+
+telefono.addEventListener('blur',()=>{
+ const n=normalizarTelefono(telefono.value);
+ if(n) telefono.value=n;
+ validar();
+});
+
+async function iniciar(){
+
+ try{
+
+  [servicios,barberos]=await Promise.all([
+   cargarServicios(),
+   cargarBarberos()
+  ]);
+
+  servicios.forEach(s=>{
+
+   const caja=elemento('div',undefined,'service');
+
+   caja.append(
+    elemento('strong',s.name),
+    elemento('span',dinero(s.price),'price'),
+    elemento('p',s.duration_minutes+' minutos')
+   );
+
+   $('catalogo').append(caja);
+
+  });
+
+  preparado=true;
+  dibujarPersonas();
+
+ }catch(e){
+
+  estado.textContent=
+   'Error al conectar con la agenda: '+e.message;
+
+ }
+
 }
 
-export async function crearReservaFamiliar(
-  inicio,
-  telefono,
-  correo,
-  personas,
-  modalidad,
-  barbero = null
-) {
-  return rpc('book_group_with_tokens', {
-    p_start: inicio,
-    p_customer_phone: telefono.trim(),
-    p_customer_email: correo.trim(),
-    p_members: personas,
-    p_mode: modalidad,
-    p_barber_id: barbero
-  });
-}
+iniciar();
 
-export async function cancelarReserva(token) {
-  return rpc('cancel_booking', {
-    p_token: token
-  });
-}
+</script>
 
-export async function cancelarReservaFamiliar(token) {
-  return rpc('cancel_group_booking', {
-    p_token: token
-  });
-}
+</body>
+</html>
