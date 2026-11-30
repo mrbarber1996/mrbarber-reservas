@@ -10,8 +10,27 @@ export function createHandler(rpc: Rpc, origin: string, deliver?: Delivery) {
     if (req.method === "OPTIONS") return new Response(null,{status:204,headers});
     if (req.method !== "POST") return reply(405,{error:"Metodo no permitido"});
     try {
-      const raw = await req.text();
-      if (raw.length > 4096) return reply(413,{error:"Solicitud demasiado grande"});
+      // Bound bytes before buffering; do not trust Content-Length.
+      const reader = req.body?.getReader();
+      const decoder = new TextDecoder("utf-8", {fatal:true});
+      let raw = "", bytes = 0;
+      if (reader) {
+        try {
+          while (true) {
+            const {done,value} = await reader.read();
+            if (done) break;
+            bytes += value.byteLength;
+            if (bytes > 4096) {
+              await reader.cancel().catch(() => {});
+              return reply(413,{error:"Solicitud demasiado grande"});
+            }
+            raw += decoder.decode(value,{stream:true});
+          }
+          raw += decoder.decode();
+        } finally {
+          reader.releaseLock();
+        }
+      }
       const b = JSON.parse(raw);
       if (!b || typeof b !== "object" || Array.isArray(b)) return reply(400,{error:"Solicitud invalida"});
       if (b.action === "request_code" || b.action === "verify") {
@@ -46,6 +65,6 @@ export function createHandler(rpc: Rpc, origin: string, deliver?: Delivery) {
     }
   };
 }
-// Before deployment: add gateway rate limits, bounded streaming body reader,
+// Before deployment: add gateway rate limits,
 // verified contact resolution and uniform code-request responses; test all
 // authorization and concurrency paths. No production entrypoint included.
