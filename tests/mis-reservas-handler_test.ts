@@ -36,3 +36,15 @@ Deno.test("private handler with fake adapters only", async () => {
  equal((await disabled(new Request(origin,{method:"POST",headers:{origin},body:JSON.stringify({action:"request_code",phone})}))).status,503);
  equal(calls.length,6);
 });
+
+Deno.test("body byte limit and malformed input never invoke adapters", async () => {
+ let calls=0;
+ const handler=createHandler(async()=>{calls++;return true;},origin,async()=>{calls++;});
+ const send=(body:BodyInit)=>handler(new Request(origin,{method:"POST",headers:{origin},body}));
+ equal((await send("x".repeat(4097))).status,413);
+ equal((await send(JSON.stringify({action:"list",padding:"é".repeat(2100)}))).status,413);
+ equal((await send(new Uint8Array([0xff]))).status,400);
+ equal((await send("[]")).status,400);
+ equal((await send("{")).status,400);
+ equal(calls,0);
+});
