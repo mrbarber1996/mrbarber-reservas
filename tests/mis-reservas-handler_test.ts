@@ -48,3 +48,23 @@ Deno.test("body byte limit and malformed input never invoke adapters", async () 
  equal((await send("{")).status,400);
  equal(calls,0);
 });
+
+Deno.test("invalid credentials and identifiers do not reach mutation RPCs", async () => {
+ const calls: string[] = [];
+ const handler = createHandler(async (name) => { calls.push(name); return false; }, origin, async () => {});
+ const send = (body: unknown, auth = "Bearer " + token) => handler(new Request(origin, {method:"POST", headers:{origin,authorization:auth},body:JSON.stringify(body)}));
+ for (const action of ["cancel","cancel_group","reschedule"]) {
+  equal((await send({action,id}, "Bearer invalid")).status,401);
+  equal((await send({action,id:"invalid"})).status,400);
+ }
+ equal((await send({action:"reschedule",id,start:"invalid"})).status,400);
+ equal((await send({action:"verify",phone,code:"abc"})).status,400);
+ equal(calls,[]);
+ for (const action of ["cancel","cancel_group","reschedule"]) {
+  const response = await send({action,id,start:"2027-01-01T10:00:00-03:00"});
+  equal(response.status,409);
+  equal(await response.json(),{error:"No fue posible modificar la reserva"});
+  equal(response.headers.get("cache-control"),"no-store");
+ }
+ equal(calls,["cancel_my_booking","cancel_my_group_booking","reschedule_my_booking"]);
+});
